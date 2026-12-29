@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>iBDR-CDSS: Individualized Bronchodilator Response Clinical Decision Support System</title>
+<style>
+  :root {
+    --navy: #0F2942;
+    --navy-mid: #1B4366;
+    --accent: #2C6B8E;
+    --accent-soft: #EBF4F9;
+    --gold: #D49A2A;
+    --crimson: #B83345;
+    --crimson-soft: #FDF0F2;
+    --teal: #177254;
+    --teal-soft: #EBF7F2;
+    --bg: #F3F6F9;
+    --card: #FFFFFF;
+    --ink: #0F172A;
+    --muted: #526071;
+    --line: #E2E8F0;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background: var(--bg); color: var(--ink); line-height: 1.5;
+  }
+  header {
+    background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 100%);
+    color: #fff; padding: 20px 28px; box-shadow: 0 4px 16px rgba(15,41,66,0.16);
+  }
+  .head-inner {
+    max-width: 1240px; margin: 0 auto;
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .title { font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+  .subtitle { font-size: 12.5px; color: #CBD5E1; margin-top: 3px; }
+  .pill-tag {
+    display: inline-block; font-size: 11px; font-weight: 600; padding: 2px 9px;
+    border-radius: 999px; background: rgba(255,255,255,0.16); color: #F8FAFC; margin-left: 8px;
+  }
+  .lang-btn {
+    background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.28);
+    padding: 7px 14px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer;
+  }
+  .lang-btn:hover { background: rgba(255,255,255,0.22); }
+
+  main { max-width: 1240px; margin: 22px auto 48px; padding: 0 20px; }
+  .presets { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .presets span { font-size: 12.5px; font-weight: 600; color: var(--muted); }
+  .preset-btn {
+    border: 1px solid #CBD5E1; background: #fff; color: var(--ink);
+    padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .preset-btn:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--navy); }
+
+  .layout { display: grid; grid-template-columns: 410px 1fr; gap: 20px; align-items: start; }
+  @media (max-width: 960px) { .layout { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
+    padding: 20px; box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+  }
+  .card + .card { margin-top: 16px; }
+  .card-hd {
+    font-size: 14.5px; font-weight: 700; color: var(--navy);
+    padding-bottom: 10px; margin-bottom: 14px; border-bottom: 1px solid var(--line);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .field { margin-bottom: 12px; }
+  .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .row3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+  label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 4px; }
+  .unit { font-weight: 400; color: var(--muted); font-size: 11px; }
+  input[type="number"] {
+    width: 100%; padding: 8px 10px; border: 1px solid #CBD5E1; border-radius: 7px; font-size: 13.5px;
+  }
+  input[type="number"]:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(44,107,142,0.12); }
+
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .seg button {
+    padding: 8px; border: 1px solid #CBD5E1; background: #fff; border-radius: 7px;
+    font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+  }
+  .seg button.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  .avail {
+    display: flex; gap: 12px; flex-wrap: wrap; padding: 9px 12px;
+    background: var(--bg); border-radius: 8px; border: 1px solid var(--line);
+  }
+  .avail label { margin: 0; font-weight: 500; gap: 5px; cursor: pointer; }
+  .pills { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 8px; }
+  .pill {
+    padding: 6px 4px; border: 1px solid var(--line); border-radius: 7px; background: #fff;
+    font-size: 11.5px; font-weight: 600; color: var(--muted); cursor: pointer; text-align: center;
+  }
+  .pill.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .pill small { display: block; font-size: 9.5px; font-weight: 400; opacity: 0.9; }
+
+  .verdict {
+    padding: 16px 18px; border-radius: 10px; margin-bottom: 16px;
+    border-left: 5px solid var(--accent); background: var(--accent-soft);
+  }
+  .verdict.rescue { border-left-color: var(--crimson); background: var(--crimson-soft); }
+  .verdict.neg { border-left-color: var(--teal); background: var(--teal-soft); }
+  .v-title { font-size: 16px; font-weight: 700; color: var(--ink); }
+  .v-sub { font-size: 13px; color: #334155; margin-top: 4px; }
+
+  .kpis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .kpi { background: #F8FAFC; border: 1px solid var(--line); border-radius: 9px; padding: 12px 14px; }
+  .kpi-l { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+  .kpi-v { font-size: 24px; font-weight: 800; color: var(--navy); margin: 2px 0; }
+  .kpi-s { font-size: 11px; color: var(--muted); }
+
+  .gauge { margin-bottom: 13px; }
+  .g-hd { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; margin-bottom: 5px; }
+  .track { position: relative; height: 12px; background: #E2E8F0; border-radius: 999px; }
+  .fill { height: 100%; border-radius: 999px; transition: width 0.25s; }
+  .mk { position: absolute; top: -4px; width: 2.5px; height: 20px; background: var(--navy); }
+  .mk.gold { background: var(--gold); }
+  .g-note { display: flex; justify-content: space-between; font-size: 10.5px; color: var(--muted); margin-top: 4px; }
+
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { padding: 8px 9px; border-bottom: 1px solid var(--line); text-align: left; }
+  th { font-size: 11.5px; font-weight: 700; color: var(--muted); background: #F8FAFC; }
+  .pos { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--crimson-soft); color: var(--crimson); }
+  .neg-b { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; background: var(--teal-soft); color: var(--teal); }
+  .prob-bar { display: inline-block; width: 54px; height: 7px; background: #E2E8F0; border-radius: 99px; overflow: hidden; vertical-align: middle; margin-right: 6px; }
+  .prob-fill { height: 100%; background: var(--accent); }
+  .eq-box {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px; background: #F8FAFC; border: 1px solid var(--line);
+    border-radius: 8px; padding: 10px 12px; color: #1E293B; line-height: 1.65;
+  }
+  .note { margin-top: 12px; font-size: 11.5px; color: var(--muted); line-height: 1.5; }
+</style>
+</head>
+<body>
+<header>
+  <div class="head-inner">
+    <div>
+      <div class="title">
+        <span data-i18n="title">iBDR-CDSS: Individualized Bronchodilator Response Clinical Decision Support System</span>
+        <span class="pill-tag">Transparent M0–M7 + Multi-Model Live Benchmark</span>
+      </div>
+      <div class="subtitle" data-i18n="subtitle">
+        Nationwide 16-Hospital Prospective LIFT Cohort (n = 1001; ChiCTR2200062053) &amp; Independent Real-World Validation (n = 989; ChiCTR2600132661)
+      </div>
+    </div>
+    <button class="lang-btn" onclick="toggleLang()">中文 / EN</button>
+  </div>
+</header>
+
+<main>
+  <div class="presets">
+    <span data-i18n="presets">Clinical Cases:</span>
+    <button class="preset-btn" onclick="loadCase(1)" data-i18n="c1">Case 1: High-T2 Rescued Asthma (ΔFEV₁ 8.2%)</button>
+    <button class="preset-btn" onclick="loadCase(2)" data-i18n="c2">Case 2: T2-Low Non-Asthma (Specificity Preserved)</button>
+    <button class="preset-btn" onclick="loadCase(3)" data-i18n="c3">Case 3: Primary Care Without FeNO (Model M7)</button>
+    <button class="preset-btn" onclick="loadCase(4)" data-i18n="c4">Case 4: Guideline-Positive (≥12% &amp; ≥0.20 L)</button>
+  </div>
+
+  <div class="layout">
+    <!-- LEFT: INPUTS -->
+    <div>
+      <div class="card">
+        <div class="card-hd"><span data-i18n="in_hd">1. Patient Parameters</span></div>
+        <div class="field">
+          <label><span data-i18n="sex">Sex (Sex-Stratified)</span></label>
+          <div class="seg">
+            <button id="btnM" class="active" onclick="setSex('Male')" data-i18n="male">Male</button>
+            <button id="btnF" onclick="setSex('Female')" data-i18n="female">Female</button>
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field"><label><span>Age</span><span class="unit">y</span></label><input type="number" id="inAge" value="38" min="18" max="70" oninput="compute()"></div>
+          <div class="field"><label><span>BMI</span><span class="unit">kg/m²</span></label><input type="number" id="inBMI" value="23.2" min="14" max="45" step="0.1" oninput="compute()"></div>
+        </div>
+        <div class="field">
+          <label><span data-i18n="avail">Available Local Tests (Auto-Selects M0–M7)</span></label>
+          <div class="avail">
+            <label><input type="checkbox" id="cFEV1" checked onchange="autoM()"> FEV₁%pred</label>
+            <label><input type="checkbox" id="cFeNO" checked onchange="autoM()"> FeNO</label>
+            <label><input type="checkbox" id="cEOS"  checked onchange="autoM()"> Blood EOS</label>
+          </div>
+          <div class="pills">
+            <button class="pill active" data-m="M0" onclick="setM('M0')">M0/M1<small>Full</small></button>
+            <button class="pill" data-m="M7" onclick="setM('M7')">M7<small>FEV₁+EOS</small></button>
+            <button class="pill" data-m="M6" onclick="setM('M6')">M6<small>FEV₁+FeNO</small></button>
+            <button class="pill" data-m="M5" onclick="setM('M5')">M5<small>FeNO+EOS</small></button>
+            <button class="pill" data-m="M4" onclick="setM('M4')">M4<small>FEV₁</small></button>
+            <button class="pill" data-m="M2" onclick="setM('M2')">M2<small>FeNO</small></button>
+            <button class="pill" data-m="M3" onclick="setM('M3')">M3<small>EOS</small></button>
+          </div>
+        </div>
+        <div class="row3">
+          <div class="field" id="wFEV1"><label><span>FEV₁%pred</span><span class="unit">≥70</span></label><input type="number" id="inFEV1" value="90" min="70" max="140" step="0.5" oninput="compute()"></div>
+          <div class="field" id="wFeNO"><label><span>FeNO</span><span class="unit">ppb</span></label><input type="number" id="inFeNO" value="36" min="1" max="300" oninput="compute()"></div>
+          <div class="field" id="wEOS"><label><span>EOS</span><span class="unit">×10⁹/L</span></label><input type="number" id="inEOS" value="0.22" min="0" max="3" step="0.01" oninput="compute()"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label><span>Observed ΔFEV₁ (%)</span><span class="unit">%</span></label><input type="number" id="inPct" value="8.2" min="-10" max="50" step="0.1" oninput="compute()"></div>
+          <div class="field"><label><span>Observed ΔFEV₁ (L)</span><span class="unit">L</span></label><input type="number" id="inL" value="0.24" min="-0.5" max="2" step="0.01" oninput="compute()"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span data-i18n="eq_hd">Transparent Equation (Non-Black-Box)</span></div>
+        <div class="eq-box" id="eqBox"></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: LIVE RESULTS & MULTI-MODEL COMPARISON -->
+    <div>
+      <div class="card">
+        <div class="card-hd">
+          <span data-i18n="out_hd">2. Individualized BDR Decision &amp; Visual Thresholds</span>
+          <span id="modBadge" style="font-size:11.5px;color:var(--accent);font-weight:700;"></span>
+        </div>
+        <div class="verdict" id="vBox"><div class="v-title" id="vTitle"></div><div class="v-sub" id="vSub"></div></div>
+        <div class="kpis">
+          <div class="kpi"><div class="kpi-l">Individualized ΔFEV₁ (%) Cutoff</div><div class="kpi-v" id="kPct">--</div><div class="kpi-s" id="kPctS">--</div></div>
+          <div class="kpi"><div class="kpi-l">Individualized ΔFEV₁ (L) Cutoff</div><div class="kpi-v" id="kL">--</div><div class="kpi-s" id="kLS">--</div></div>
+        </div>
+        <div class="gauge">
+          <div class="g-hd"><span>ΔFEV₁ (%) — <span id="gPctV"></span></span><span id="gPctSt"></span></div>
+          <div class="track"><div class="fill" id="bPct"></div><div class="mk" id="mPct"></div><div class="mk gold" style="left:60%;"></div></div>
+          <div class="g-note"><span>0%</span><span>Navy = Individualized | Gold = 12% GINA</span><span>20%</span></div>
+        </div>
+        <div class="gauge">
+          <div class="g-hd"><span>ΔFEV₁ (L) — <span id="gLV"></span></span><span id="gLSt"></span></div>
+          <div class="track"><div class="fill" id="bL"></div><div class="mk" id="mL"></div><div class="mk gold" style="left:50%;"></div></div>
+          <div class="g-note"><span>0.00 L</span><span>Navy = Individualized | Gold = 0.20 L GINA</span><span>0.40 L</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-hd"><span data-i18n="cmp_hd">3. Live Per-Patient Conclusions Across ALL Models (BDR vs Non-BDR)</span></div>
+        <table>
+          <thead>
+            <tr>
+              <th>Model / Diagnostic Strategy</th>
+              <th>Live Patient Output</th>
+              <th>Patient Verdict</th>
+              <th>Real-World AUROC (Spec)</th>
+            </tr>
+          </thead>
+          <tbody id="liveCmpBody"></tbody>
+        </table>
+        <div class="note">
+          <strong>Benchmark Note (Table 3):</strong> On identical sex-stratified 5-fold CV splits, no black-box ML model beat M0 (GAM 0.797 [Spec 80.9%], ElasticNet 0.796 [P &lt; 0.001], SVM-RBF 0.776 [P = 0.002], MLP 0.801 [Spec 83.8%]) vs Individualized BDR M0 (0.802, Spec 91.7%, Brier 0.176). All computations run offline in local browser memory with zero PHI transmission.
+        </div>
+      </div>
+    </div>
+  </div>
+</main>
+
+<script>
+const M_EQ = {
+  M0: { n:"M0/M1 (FEV₁%pred+FeNO+EOS)", req:{f:1,fn:1,eo:1},
+    Male:  {p:(f,fn,eo)=>-6.1930-7.9630*Math.log(fn+1)-12.9605*Math.log(eo+1)+0.4906*f, l:(f,fn,eo)=>-0.4038-0.2901*Math.log(fn+1)-0.4397*Math.log(eo+1)+0.0198*f, ep:"ΔFEV₁(%) = −6.1930 − 7.9630·ln(FeNO+1) − 12.9605·ln(EOS+1) + 0.4906·FEV₁%pred", el:"ΔFEV₁(L) = −0.4038 − 0.2901·ln(FeNO+1) − 0.4397·ln(EOS+1) + 0.0198·FEV₁%pred"},
+    Female:{p:(f,fn,eo)=>-3.6874-5.5909*Math.log(fn+1)-16.4331*Math.log(eo+1)+0.3343*f, l:(f,fn,eo)=>-0.2450-0.1527*Math.log(fn+1)-0.4380*Math.log(eo+1)+0.0105*f, ep:"ΔFEV₁(%) = −3.6874 − 5.5909·ln(FeNO+1) − 16.4331·ln(EOS+1) + 0.3343·FEV₁%pred", el:"ΔFEV₁(L) = −0.2450 − 0.1527·ln(FeNO+1) − 0.4380·ln(EOS+1) + 0.0105·FEV₁%pred"} },
+  M2: { n:"M2 (FeNO alone)", req:{f:0,fn:1,eo:0},
+    Male:  {p:(f,fn,eo)=>31.5941-6.5321*Math.log(fn+1), l:(f,fn,eo)=>1.3591-0.2885*Math.log(fn+1), ep:"ΔFEV₁(%) = 31.5941 − 6.5321·ln(FeNO+1)", el:"ΔFEV₁(L) = 1.3591 − 0.2885·ln(FeNO+1)"},
+    Female:{p:(f,fn,eo)=>25.6106-5.7969*Math.log(fn+1), l:(f,fn,eo)=>0.7189-0.1650*Math.log(fn+1), ep:"ΔFEV₁(%) = 25.6106 − 5.7969·ln(FeNO+1)", el:"ΔFEV₁(L) = 0.7189 − 0.1650·ln(FeNO+1)"} },
+  M3: { n:"M3 (EOS alone)", req:{f:0,fn:0,eo:1},
+    Male:  {p:(f,fn,eo)=>13.6701-24.1990*Math.log(eo+1), l:(f,fn,eo)=>0.5508-1.0222*Math.log(eo+1), ep:"ΔFEV₁(%) = 13.6701 − 24.1990·ln(EOS+1)", el:"ΔFEV₁(L) = 0.5508 − 1.0222·ln(EOS+1)"},
+    Female:{p:(f,fn,eo)=>11.7582-27.8927*Math.log(eo+1), l:(f,fn,eo)=>0.3240-0.7835*Math.log(eo+1), ep:"ΔFEV₁(%) = 11.7582 − 27.8927·ln(EOS+1)", el:"ΔFEV₁(L) = 0.3240 − 0.7835·ln(EOS+1)"} },
+  M4: { n:"M4 (FEV₁%pred alone)", req:{f:1,fn:0,eo:0},
+    Male:  {p:(f,fn,eo)=>-25.5027+0.3593*f, l:(f,fn,eo)=>-1.1787+0.0157*f, ep:"ΔFEV₁(%) = −25.5027 + 0.3593·FEV₁%pred", el:"ΔFEV₁(L) = −1.1787 + 0.0157·FEV₁%pred"},
+    Female:{p:(f,fn,eo)=>-22.8133+0.3054*f, l:(f,fn,eo)=>-0.7151+0.0092*f, ep:"ΔFEV₁(%) = −22.8133 + 0.3054·FEV₁%pred", el:"ΔFEV₁(L) = −0.7151 + 0.0092·FEV₁%pred"} },
+  M5: { n:"M5 (FeNO+EOS)", req:{f:0,fn:1,eo:1},
+    Male:  {p:(f,fn,eo)=>30.5352-5.5250*Math.log(fn+1)-9.9265*Math.log(eo+1), l:(f,fn,eo)=>1.2708-0.2385*Math.log(fn+1)-0.4165*Math.log(eo+1), ep:"ΔFEV₁(%) = 30.5352 − 5.5250·ln(FeNO+1) − 9.9265·ln(EOS+1)", el:"ΔFEV₁(L) = 1.2708 − 0.2385·ln(FeNO+1) − 0.4165·ln(EOS+1)"},
+    Female:{p:(f,fn,eo)=>23.8166-4.3348*Math.log(fn+1)-15.3730*Math.log(eo+1), l:(f,fn,eo)=>0.6628-0.1222*Math.log(fn+1)-0.4331*Math.log(eo+1), ep:"ΔFEV₁(%) = 23.8166 − 4.3348·ln(FeNO+1) − 15.3730·ln(EOS+1)", el:"ΔFEV₁(L) = 0.6628 − 0.1222·ln(FeNO+1) − 0.4331·ln(EOS+1)"} },
+  M6: { n:"M6 (FEV₁%pred+FeNO)", req:{f:1,fn:1,eo:0},
+    Male:  {p:(f,fn,eo)=>-2.9097-9.3279*Math.log(fn+1)+0.4815*f, l:(f,fn,eo)=>-0.2932-0.3429*Math.log(fn+1)+0.0194*f, ep:"ΔFEV₁(%) = −2.9097 − 9.3279·ln(FeNO+1) + 0.4815·FEV₁%pred", el:"ΔFEV₁(L) = −0.2932 − 0.3429·ln(FeNO+1) + 0.0194·FEV₁%pred"},
+    Female:{p:(f,fn,eo)=>-2.5048-7.2491*Math.log(fn+1)+0.3447*f, l:(f,fn,eo)=>-0.1748-0.1919*Math.log(fn+1)+0.0103*f, ep:"ΔFEV₁(%) = −2.5048 − 7.2491·ln(FeNO+1) + 0.3447·FEV₁%pred", el:"ΔFEV₁(L) = −0.1748 − 0.1919·ln(FeNO+1) + 0.0103·FEV₁%pred"} },
+  M7: { n:"M7 (FEV₁%pred+EOS, Primary Care)", req:{f:1,fn:0,eo:1},
+    Male:  {p:(f,fn,eo)=>-23.2330-31.1406*Math.log(eo+1)+0.4128*f, l:(f,fn,eo)=>-1.0856-1.1513*Math.log(eo+1)+0.0177*f, ep:"ΔFEV₁(%) = −23.2330 − 31.1406·ln(EOS+1) + 0.4128·FEV₁%pred", el:"ΔFEV₁(L) = −1.0856 − 1.1513·ln(EOS+1) + 0.0177·FEV₁%pred"},
+    Female:{p:(f,fn,eo)=>-17.0668-32.9122*Math.log(eo+1)+0.3123*f, l:(f,fn,eo)=>-0.5795-0.8691*Math.log(eo+1)+0.0095*f, ep:"ΔFEV₁(%) = −17.0668 − 32.9122·ln(EOS+1) + 0.3123·FEV₁%pred", el:"ΔFEV₁(L) = −0.5795 − 0.8691·ln(EOS+1) + 0.0095·FEV₁%pred"} }
+};
+
+const sig = z => 1 / (1 + Math.exp(-z));
+let st = { sex:'Male', m:'M0', lang:'en' };
+
+function setSex(s){ st.sex=s; btnM.classList.toggle('active',s==='Male'); btnF.classList.toggle('active',s==='Female'); compute(); }
+function autoM(){
+  const f=cFEV1.checked, fn=cFeNO.checked, eo=cEOS.checked;
+  let m='M0';
+  if(f&&fn&&eo) m='M0'; else if(f&&!fn&&eo) m='M7'; else if(f&&fn&&!eo) m='M6';
+  else if(!f&&fn&&eo) m='M5'; else if(f&&!fn&&!eo) m='M4'; else if(!f&&fn&&!eo) m='M2';
+  else if(!f&&!fn&&eo) m='M3'; else { cFEV1.checked=true; m='M4'; }
+  setM(m,true);
+}
+function setM(m,auto=false){
+  st.m=m; document.querySelectorAll('.pill').forEach(b=>b.classList.toggle('active',b.dataset.m===m));
+  const r=M_EQ[m].req;
+  if(!auto){ cFEV1.checked=!!r.f; cFeNO.checked=!!r.fn; cEOS.checked=!!r.eo; }
+  wFEV1.style.opacity=r.f?1:0.4; wFeNO.style.opacity=r.fn?1:0.4; wEOS.style.opacity=r.eo?1:0.4;
+  compute();
+}
+function loadCase(k){
+  if(k===1){ setSex('Male'); setM('M0'); inAge.value=38; inBMI.value=23.2; inFEV1.value=90; inFeNO.value=36; inEOS.value=0.22; inPct.value=8.2; inL.value=0.24; }
+  if(k===2){ setSex('Female'); setM('M0'); inAge.value=44; inBMI.value=22.0; inFEV1.value=104; inFeNO.value=14; inEOS.value=0.08; inPct.value=6.2; inL.value=0.16; }
+  if(k===3){ setSex('Female'); setM('M7'); inAge.value=35; inBMI.value=21.8; inFEV1.value=80; inEOS.value=0.38; inPct.value=6.8; inL.value=0.17; }
+  if(k===4){ setSex('Male'); setM('M0'); inAge.value=41; inBMI.value=24.5; inFEV1.value=88; inFeNO.value=42; inEOS.value=0.24; inPct.value=13.5; inL.value=0.34; }
+  compute();
+}
+function toggleLang(){
+  st.lang = st.lang==='en'?'zh':'en';
+  const T = {
+    en:{title:"iBDR-CDSS: Individualized Bronchodilator Response Clinical Decision Support System",subtitle:"Nationwide 16-Hospital Prospective LIFT Cohort (n = 1001; ChiCTR2200062053) & Independent Real-World Validation (n = 989; ChiCTR2600132661)",presets:"Clinical Cases:",c1:"Case 1: High-T2 Rescued Asthma (ΔFEV₁ 8.2%)",c2:"Case 2: T2-Low Non-Asthma (Specificity Preserved)",c3:"Case 3: Primary Care Without FeNO (Model M7)",c4:"Case 4: Guideline-Positive (≥12% & ≥0.20 L)",in_hd:"1. Patient Parameters",sex:"Sex (Sex-Stratified)",male:"Male",female:"Female",avail:"Available Local Tests (Auto-Selects M0–M7)",eq_hd:"Transparent Equation (Non-Black-Box)",out_hd:"2. Individualized BDR Decision & Visual Thresholds",cmp_hd:"3. Live Per-Patient Conclusions Across ALL Models (BDR vs Non-BDR)"},
+    zh:{title:"个体化支气管舒张试验（BDR）临床决策支持系统",subtitle:"全国 16 中心前瞻性 LIFT 队列（n = 1001；ChiCTR2200062053）与独立真实世界验证（n = 989；ChiCTR2600132661）",presets:"典型病例：",c1:"病例 1：高 T2 挽救哮喘（ΔFEV₁ 8.2%）",c2:"病例 2：T2-low 非哮喘（高特异度防误诊）",c3:"病例 3：基层无 FeNO（自动切换 M7）",c4:"病例 4：传统指南阳性（≥12% & ≥0.20 L）",in_hd:"1. 患者临床与肺功能参数",sex:"性别（性别分层模型）",male:"男性",female:"女性",avail:"本地可用检查（自动匹配 M0–M7）",eq_hd:"透明可计算公式（非黑箱）",out_hd:"2. 个体化 BDR 判读与可视化阈值",cmp_hd:"3. 全部模型实时单人预测结论对比（个体化 BDR vs 非 BDR 模型）"}
+  }[st.lang];
+  document.querySelectorAll('[data-i18n]').forEach(el=>{ const k=el.dataset.i18n; if(T[k]) el.textContent=T[k]; });
+  compute();
+}
+
+function compute(){
+  const f=parseFloat(inFEV1.value)||90, fn=Math.max(0,parseFloat(inFeNO.value)||0), eo=Math.max(0,parseFloat(inEOS.value)||0);
+  const pct=parseFloat(inPct.value)||0, L=parseFloat(inL.value)||0, age=parseFloat(inAge.value)||40, bmi=parseFloat(inBMI.value)||23;
+  const sm = st.sex==='Male'?1:0, lfn=Math.log(fn+1), leo=Math.log(eo+1);
+
+  const mod=M_EQ[st.m], eq=mod[st.sex];
+  const rP=eq.p(f,fn,eo), rL=eq.l(f,fn,eo);
+  const cP=Math.max(0,Math.min(12.0,rP)), cL=Math.max(0,Math.min(0.20,rL));
+  const posInd=(pct>=cP && L>=cL), posT1=(pct>=12&&L>=0.20), posT2=(pct>=8&&L>=0.20), predC=pct*f/100, posT3=(predC>10);
+
+  modBadge.textContent = `${mod.n} · ${st.sex}`;
+  eqBox.innerHTML = `<strong>${mod.n} (${st.sex})</strong><br>${eq.ep}<br>${eq.el}<br><span style="color:#526071">Safety cap: min(raw, 12.0%) and min(raw, 0.20 L)</span>`;
+  kPct.textContent=cP.toFixed(2)+'%'; kPctS.textContent=`Uncapped: ${rP.toFixed(2)}% | Cap: 12.0%`;
+  kL.textContent=cL.toFixed(3)+' L';  kLS.textContent=`Uncapped: ${rL.toFixed(3)} L | Cap: 0.20 L`;
+
+  gPctV.textContent=pct.toFixed(1)+'%'; gPctSt.innerHTML=pct>=cP?`<span style="color:var(--crimson)">≥ ${cP.toFixed(1)}% (Met)</span>`:`<span style="color:var(--teal)">&lt; ${cP.toFixed(1)}%</span>`;
+  bPct.style.width=Math.min(100,Math.max(0,pct/20*100))+'%'; bPct.style.background=pct>=cP?'var(--crimson)':'var(--accent)'; mPct.style.left=Math.min(100,cP/20*100)+'%';
+  gLV.textContent=L.toFixed(2)+' L'; gLSt.innerHTML=L>=cL?`<span style="color:var(--crimson)">≥ ${cL.toFixed(2)} L (Met)</span>`:`<span style="color:var(--teal)">&lt; ${cL.toFixed(2)} L</span>`;
+  bL.style.width=Math.min(100,Math.max(0,L/0.4*100))+'%'; bL.style.background=L>=cL?'var(--crimson)':'var(--accent)'; mL.style.left=Math.min(100,cL/0.4*100)+'%';
+
+  vBox.className='verdict '+(posInd&&!posT1?'rescue':(!posInd?'neg':''));
+  if(posInd&&!posT1){ vTitle.textContent=st.lang==='zh'?'个体化 BDR 阳性（成功挽救传统漏诊）':'Individualized BDR Positive (Guideline-Negative Rescue)'; vSub.textContent=`Observed ΔFEV₁ (${pct.toFixed(1)}%, ${L.toFixed(2)} L) exceeded individualized cutoffs (${cP.toFixed(2)}%, ${cL.toFixed(2)} L) despite missing fixed 12%/0.20 L.`; }
+  else if(posInd&&posT1){ vTitle.textContent=st.lang==='zh'?'个体化与传统指南双阳性':'Positive by Both Individualized & Guideline Criteria'; vSub.textContent='Meets both conventional GINA (≥12% & ≥0.20 L) and individualized thresholds (100% backward compatible).'; }
+  else { vTitle.textContent=st.lang==='zh'?'个体化 BDR 阴性（保留高特异度）':'Individualized BDR Negative (High Specificity Preserved)'; vSub.textContent=`Below individualized cutoffs (${cP.toFixed(2)}%, ${cL.toFixed(2)} L). Consider bronchial provocation or 4-week ICS trial if clinical suspicion remains high.`; }
+
+  // Live per-patient non-BDR baseline model probabilities (exact coefficients from diag_model!)
+  const pFeno = sig(-3.8298 + 0.9974*lfn);
+  const pEos  = sig(-1.3027 + 4.3655*leo);
+  const pFev1 = sig( 5.2255 - 0.0586*f);
+  const pT2   = sig(-3.4259 + 0.7464*lfn + 2.2480*leo);
+  const pFT2  = sig( 2.2891 - 0.0620*f + 0.8320*lfn + 1.9748*leo);
+  const pAll6 = sig( 2.2818 - 0.0644*f + 0.8972*lfn + 2.1400*leo + 0.0025*age - 0.8199*sm + 0.0070*bmi);
+
+  const bdg = b => b ? `<span class="pos">${st.lang==='zh'?'阳性':'Positive'}</span>` : `<span class="neg-b">${st.lang==='zh'?'阴性':'Negative'}</span>`;
+  const pbar = p => `<span class="prob-bar"><span class="prob-fill" style="width:${(p*100).toFixed(0)}%"></span></span>${(p*100).toFixed(1)}%`;
+
+  const rows = [
+    [`<strong>Individualized BDR (${st.m})</strong>`, `≥${cP.toFixed(2)}% &amp; ≥${cL.toFixed(2)} L`, bdg(posInd), `<strong>0.802 (91.7%)</strong>`],
+    [`GINA / ATS-ERS 2005 (T1)`, `≥12.0% &amp; ≥0.20 L`, bdg(posT1), `0.786 (100.0%)`],
+    [`Lowered Fixed Cutoff (T2)`, `≥8.0% &amp; ≥0.20 L`, bdg(posT2), `0.781 (95.3%)`],
+    [`ERS/ATS 2022 (T3)`, `${predC.toFixed(1)}% pred (&gt;10%)`, bdg(posT3), `0.774 (99.5%)`],
+    [`Non-BDR: FeNO alone`, pbar(pFeno), bdg(pFeno>=0.4115), `0.661 (82.2%)`],
+    [`Non-BDR: Blood EOS alone`, pbar(pEos), bdg(pEos>=0.3887), `0.607 (67.9%)`],
+    [`Non-BDR: Baseline FEV₁%pred`, pbar(pFev1), bdg(pFev1>=0.4619), `0.673 (68.5%)`],
+    [`Non-BDR: FeNO + EOS`, pbar(pT2), bdg(pT2>=0.4291), `0.658 (83.6%)`],
+    [`Non-BDR: FEV₁%pred + FeNO + EOS`, pbar(pFT2), bdg(pFT2>=0.4558), `0.723 (80.0%)`],
+    [`Non-BDR: All 6 (+ Age, Sex, BMI)`, pbar(pAll6), bdg(pAll6>=0.3873), `0.723 (71.7%)`]
+  ];
+  liveCmpBody.innerHTML = rows.map((r,i)=>`<tr style="${i===0?'background:#EBF4F9;':''}"><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${r[3]}</td></tr>`).join('');
+}
+compute();
+</script>
+</body>
+</html>
